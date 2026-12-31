@@ -7,16 +7,19 @@ pull_request:
 branches: [ "main" ]
 
 jobs:
-validate:
+validate-compose:
 runs-on: ubuntu-latest
 steps:
   - uses: actions/checkout@v4
-
   - name: Validate docker-compose.yml
     run: docker compose -f docker-compose.yml config > /dev/null
 
+validate-prometheus:
+runs-on: ubuntu-latest
+container:
+  image: prom/prometheus:latest
+  entrypoint: /bin/sh
+steps:
+  - uses: actions/checkout@v4
   - name: Validate Prometheus config & alert rules
-    run: |
-      docker run --rm --entrypoint promtool \
-        -v "${{ github.workspace }}/prometheus:/etc/prometheus:ro" \
-        prom/prometheus:latest check config /etc/prometheus/prometheus.yml
+    run: promtool check config /__w/observability-lab/observability-lab/prometheus/prometheus.yml
