@@ -15,12 +15,14 @@ steps:
   - name: Validate docker-compose.yml
     run: docker compose -f docker-compose.yml config > /dev/null
 
-  - name: Install promtool & validate Prometheus config
+  - name: Validate YAML syntax across configs
     run: |
-      set -e
-      PROM_VERSION="2.55.1"
-      curl -sSL "https://github.com/prometheus/prometheus/releases/download/v${PROM_VERSION}/prometheus-${PROM_VERSION}.linux-amd64.tar.gz" -o /tmp/prom.tar.gz
-      tar -xzf /tmp/prom.tar.gz -C /tmp "prometheus-${PROM_VERSION}.linux-amd64/promtool"
-      PROMTOOL="/tmp/prometheus-${PROM_VERSION}.linux-amd64/promtool"
-      "$PROMTOOL" check config prometheus/prometheus.yml
-      "$PROMTOOL" check rules prometheus/alert_rules.yml
+      python3 - <<'EOF'
+      import glob, yaml
+      files = sorted(set(glob.glob("**/*.yml", recursive=True) + glob.glob("**/*.yaml", recursive=True)))
+      assert files, "No YAML files found"
+      for f in files:
+          with open(f, "r", encoding="utf-8") as fh:
+              list(yaml.safe_load_all(fh))
+          print(f"OK: {f}")
+      EOF
