@@ -2,9 +2,11 @@ name: Validate Config
 
 on:
 push:
-branches: [ "main" ]
+branches:
+  - main
 pull_request:
-branches: [ "main" ]
+branches:
+  - main
 
 jobs:
 validate:
@@ -12,13 +14,12 @@ runs-on: ubuntu-latest
 steps:
   - uses: actions/checkout@v4
 
-  - name: Check required files
+  - name: Validate docker-compose.yml
+    run: docker compose -f docker-compose.yml config --quiet
+
+  - name: Check required config files
     run: |
-      test -f docker-compose.yml
       test -f prometheus/prometheus.yml
       test -f prometheus/alert_rules.yml
       test -f blackbox/blackbox.yml
       test -f grafana/provisioning/datasources/prometheus.yml
-
-  - name: Validate docker-compose.yml
-    run: docker compose -f docker-compose.yml config --quiet
