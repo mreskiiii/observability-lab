@@ -7,23 +7,20 @@ pull_request:
 branches: [ "main" ]
 
 jobs:
-validate-compose:
+validate:
 runs-on: ubuntu-latest
 steps:
   - uses: actions/checkout@v4
+
   - name: Validate docker-compose.yml
     run: docker compose -f docker-compose.yml config > /dev/null
 
-validate-prometheus:
-runs-on: ubuntu-latest
-steps:
-  - uses: actions/checkout@v4
-  - name: Validate Prometheus config & alert rules
+  - name: Install promtool & validate Prometheus config
     run: |
       set -e
-      CID=$(docker create prom/prometheus:latest)
-      trap "docker rm -f $CID >/dev/null 2>&1 || true" EXIT
-      docker cp "$CID:/bin/promtool" ./promtool
-      docker cp prometheus/. "$CID:/etc/prometheus/"
-      docker start "$CID" >/dev/null
-      docker exec "$CID" /bin/promtool check config /etc/prometheus/prometheus.yml
+      PROM_VERSION="2.55.1"
+      curl -sSL "https://github.com/prometheus/prometheus/releases/download/v${PROM_VERSION}/prometheus-${PROM_VERSION}.linux-amd64.tar.gz" -o /tmp/prom.tar.gz
+      tar -xzf /tmp/prom.tar.gz -C /tmp "prometheus-${PROM_VERSION}.linux-amd64/promtool"
+      PROMTOOL="/tmp/prometheus-${PROM_VERSION}.linux-amd64/promtool"
+      "$PROMTOOL" check config prometheus/prometheus.yml
+      "$PROMTOOL" check rules prometheus/alert_rules.yml
