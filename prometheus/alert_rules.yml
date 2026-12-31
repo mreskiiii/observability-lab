@@ -1,0 +1,19 @@
+﻿groups:
+  - name: service_health
+    rules:
+      - alert: EndpointDown
+        expr: probe_success == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Endpoint {{ $labels.instance }} down"
+          description: "Synthetic probe gagal selama >30 detik."
+      - alert: HighLatency
+        expr: probe_duration_seconds > 1
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Latency tinggi pada {{ $labels.instance }}"
+          description: "Waktu respons melebihi 1 detik."
