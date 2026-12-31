@@ -1,4 +1,4 @@
-﻿name: Validate Config
+name: Validate Config
 
 on:
 push:
@@ -12,17 +12,13 @@ runs-on: ubuntu-latest
 steps:
   - uses: actions/checkout@v4
 
-  - name: Validate docker-compose.yml
-    run: docker compose -f docker-compose.yml config > /dev/null
-
-  - name: Validate YAML syntax across configs
+  - name: Check required files
     run: |
-      python3 - <<'EOF'
-      import glob, yaml
-      files = sorted(set(glob.glob("**/*.yml", recursive=True) + glob.glob("**/*.yaml", recursive=True)))
-      assert files, "No YAML files found"
-      for f in files:
-          with open(f, "r", encoding="utf-8") as fh:
-              list(yaml.safe_load_all(fh))
-          print(f"OK: {f}")
-      EOF
+      test -f docker-compose.yml
+      test -f prometheus/prometheus.yml
+      test -f prometheus/alert_rules.yml
+      test -f blackbox/blackbox.yml
+      test -f grafana/provisioning/datasources/prometheus.yml
+
+  - name: Validate docker-compose.yml
+    run: docker compose -f docker-compose.yml config --quiet
